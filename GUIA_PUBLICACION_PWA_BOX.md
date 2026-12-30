@@ -1,6 +1,6 @@
 # Guía de Publicación e Instalación — PWA EuSynergy Box
 
-Paquete estático compilado (2026.12.26-box-pwa1) listo para GitHub Pages, Cloudflare Pages o cualquier servidor HTTPS.
+Paquete estático compilado (2026.12.30-box-pwa2) listo para GitHub Pages, Cloudflare Pages o cualquier servidor HTTPS.
 
 ## Archivos del paquete
 - `index.html` — App principal EuSynergy Box con puente Fetch-RPC y botón «Instalar App»

@@ -383,10 +383,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <script>
-/* EUSYNERGY BOX · PUENTE PWA DESACOPLADO (2026.12.26-box-pwa1) — Fetch-RPC POST text/plain contra GAS /exec */
+/* EUSYNERGY BOX · PUENTE PWA DESACOPLADO (2026.12.30-box-pwa2) — Fetch-RPC POST text/plain contra GAS /exec */
 (function () {
   var API_URL = 'https://script.google.com/macros/s/AKfycbzSFjgl1mUxmN7MXZ41bZ49BOYmA_MOHsGcmZ9hJn2frO1l8p8BJD57D50220a-CVatiQ/exec';
-  var PWA_VER = '2026.12.26-box-pwa1';
+  var PWA_VER = '2026.12.30-box-pwa2';
   window.EUSYNERGY_BOX_PWA = { activo: true, version: PWA_VER, apiUrl: API_URL };
 
   if (window.google && window.google.script && window.google.script.run) return;
@@ -831,6 +831,18 @@
             <div id="fiCurvaSvgWrap" class="curva-svg-wrap"></div>
           </div>
 
+          <!-- Timeline Auditable por Ciclo + Origen Clínica/Box (ADR-013 · Sprint P3) -->
+          <div id="fiTimelineCiclosCard" class="card hidden">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Línea de Tiempo Auditable por Ciclos</h3>
+                <div class="sec-subtitle">Historial unificado diferenciando tomas de Clínica EuSynergy vs. Academia Box</div>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="cargarTimelineFichaAtleta()">↻</button>
+            </div>
+            <div id="fiTimelineBody" class="small muted">Sin registros auditables todavía.</div>
+          </div>
+
           <div class="card">
             <div class="card-head">
               <div>
@@ -1077,6 +1089,122 @@
         </div>
       </div>
       <div id="acPizarraLista"></div>
+    </section>
+
+    <!-- A3B. PERIODIZACIÓN FLEXIBLE Y TABLERO DIRECTIVO (ADR-013 · SPRINT P3) -->
+    <section id="secAcCiclos" class="tab-sec hidden">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">🎯 Periodización Flexible &amp; Auditoría Directivo</h3>
+            <div class="sec-subtitle">Macrociclos (fecha abierta), Mesociclos autónomos, Microciclos y progreso mes a mes hacia metas</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="abrirBoletinDirectivoCicloUI()">📄 Boletín PDF</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="cargarPanelCiclosDirectivo(true)">↻ Auditar</button>
+          </div>
+        </div>
+
+        <div class="grid-4" id="cicKpisGrid" style="margin-bottom:10px;"></div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label class="small muted">Auditar ciclo o ventana</label>
+            <select id="cicSelCicloAud" onchange="cargarAuditoriaRosterCiclo()">
+              <option value="">Últimos 30 días (ventana abierta)</option>
+            </select>
+          </div>
+          <div>
+            <label class="small muted">Filtrar tendencia</label>
+            <select id="cicSelTendencia" onchange="cargarAuditoriaRosterCiclo()">
+              <option value="">Todos los peloteros</option>
+              <option value="REGRESION">↓ Solo Regresiones / Alertas</option>
+              <option value="PROGRESION">↑ Solo Progresiones</option>
+              <option value="ESTABLE">→ Solo Estables</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cicListaRoster" class="small muted">Cargando auditoría de progresión/regresión...</div>
+      </div>
+
+      <div id="cicGestionWrap" class="card">
+        <details>
+          <summary style="cursor:pointer;font-weight:700;font-size:13px;">➕ Crear Macrociclo (fecha objetivo abierta / opcional)</summary>
+          <form onsubmit="handleCrearMacrocicloUI(event)" style="margin-top:10px;display:grid;gap:8px;">
+            <input id="macNombre" type="text" required placeholder="Nombre (ej. Ruta Firma Julio 2 · Clase 2027 o Liga Invierno 2026)" />
+            <div class="grid-2">
+              <select id="macTipoHito">
+                <option value="LIBRE_ABIERTO">Libre / Abierto por objetivos</option>
+                <option value="FIRMA_INTERNACIONAL">Firma Internacional (Julio 2 / Enero 15)</option>
+                <option value="SHOWCASE_TRYOUT">Showcase / Tryout</option>
+                <option value="LIGA_INVIERNO">Liga de Invierno</option>
+                <option value="LIGA_VERANO">Liga de Verano</option>
+                <option value="SPRING_TRAINING">Spring Training</option>
+                <option value="OFF_SEASON">Off-Season</option>
+                <option value="REHAB_RTT">Rehab / Retorno al Juego</option>
+              </select>
+              <select id="macAlcance">
+                <option value="ACADEMIA">Toda la Academia</option>
+                <option value="GRUPO">Por Grupo / Posición</option>
+                <option value="INDIVIDUAL">Individual (1 pelotero)</option>
+              </select>
+            </div>
+            <div class="grid-2">
+              <div><label class="small muted">Inicio</label><input id="macIni" type="date" required /></div>
+              <div><label class="small muted">Fecha objetivo hito (opcional)</label><input id="macFin" type="date" /></div>
+            </div>
+            <input id="macEtiqueta" type="text" placeholder="Etiqueta del hito (opcional, ej. Julio 2 · 2027 o LVBP Playoffs)" />
+            <input id="macMetasCsv" type="text" placeholder="Metas (opcional: mound_velo:88:mph, ratio_re_ri_pct:74:%, peso_kg:76:kg)" />
+            <button type="submit" class="btn btn-accent btn-sm">Guardar Macrociclo</button>
+          </form>
+        </details>
+
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-weight:700;font-size:13px;">➕ Crear Mesociclo (con o sin Macrociclo) o Microciclo moldeable</summary>
+          <form onsubmit="handleCrearCicloUI(event)" style="margin-top:10px;display:grid;gap:8px;">
+            <div class="grid-2">
+              <select id="cicNivel" onchange="cicToggleNivelForm_()">
+                <option value="MESOCICLO">Mesociclo (autónomo o en Macro)</option>
+                <option value="MICROCICLO">Microciclo (dentro de Mesociclo)</option>
+              </select>
+              <select id="cicFase">
+                <option value="BASE_ANATOMICA">Base Anatómica</option>
+                <option value="FUERZA_SUBMAX_5RM">Fuerza Submáxima 5RM</option>
+                <option value="POTENCIA_VBT">Potencia VBT (50–60 %)</option>
+                <option value="TRANSFERENCIA_CAMPO">Transferencia Campo</option>
+                <option value="MANTENIMIENTO_LIGA">Mantenimiento en Liga</option>
+                <option value="PEAKING_COMPETENCIA">Peaking / Showcase / Firma</option>
+                <option value="READAPTACION_PRE_ITP">Readaptación Pre-ITP</option>
+                <option value="DESCARGA">Descarga</option>
+                <option value="PERSONALIZADO">Personalizado</option>
+              </select>
+            </div>
+            <input id="cicNombre" type="text" required placeholder="Nombre del ciclo (ej. Mesociclo Potencia Noviembre o Micro Gira 6d)" />
+            <div class="grid-2">
+              <select id="cicMacroPadre"><option value="">Sin Macrociclo (Mesociclo autónomo)</option></select>
+              <select id="cicMesoPadre" class="hidden"><option value="">Selecciona Mesociclo padre</option></select>
+            </div>
+            <div class="grid-2">
+              <div><label class="small muted">Desde</label><input id="cicIni" type="date" required /></div>
+              <div><label class="small muted">Hasta</label><input id="cicFin" type="date" required /></div>
+            </div>
+            <input id="cicObjTxt" type="text" placeholder="Objetivo trazado por el atleta y equipo multidisciplinario" />
+            <label id="cicGenMicroWrap" class="check-inline"><input id="cicGenMicros" type="checkbox" checked /><span>Auto-generar microciclos semanales moldeables</span></label>
+            <button type="submit" class="btn btn-primary btn-sm">Guardar Ciclo</button>
+          </form>
+        </details>
+
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-weight:700;font-size:13px;">🔗 Auditoría del Puente Clínico (Bridge_Sync_Log)</summary>
+          <div id="cicBridgeLogBox" class="small muted" style="margin-top:8px;">Toca «Auditar» para cargar la trazabilidad de sincronizaciones Clínica ↔ Box.</div>
+        </details>
+      </div>
+
+      <div class="logout-card-row">
+        <span class="small muted">Sesión activa · Panel de Periodización</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="handleLogout()">Cerrar sesión</button>
+      </div>
     </section>
 
     <!-- A4. GESTIÓN DE ACADEMIA (EQUIPO, CONTROL 3-4M, AJUSTES, REGISTRO) -->
@@ -1803,6 +1931,7 @@
         } else {
           if (hasPerm('radar:ver_equipo')) tabs.push({ id: 'AC_RADAR', ico: '⚾', lbl: 'Radar' });
           if (hasPerm('atletas:ver')) tabs.push({ id: 'AC_ROSTER', ico: '👥', lbl: 'Peloteros' });
+          if (hasPerm('periodizacion:ver')) tabs.push({ id: 'AC_CICLOS', ico: '🎯', lbl: 'Ciclos' });
           if (hasPerm('beisbol:ver_equipo')) tabs.push({ id: 'AC_PIZARRA', ico: '🏋️', lbl: 'Pizarra' });
           if (hasPerm('superadmin:ver_dash') || hasPerm('superadmin:config_macro') || hasPerm('labs:ver_pendientes')) {
             tabs.push({ id: 'AC_ADMIN', ico: '⚙️', lbl: 'Academia' });
@@ -1839,6 +1968,7 @@
       const map = {
         AC_RADAR: 'secAcRadar',
         AC_ROSTER: 'secAcRoster',
+        AC_CICLOS: 'secAcCiclos',
         AC_PIZARRA: 'secAcPizarra',
         AC_ADMIN: 'secAcAdmin',
         BOX_HOME: 'secBoxHome',
@@ -1857,6 +1987,7 @@
 
       if (tabId === 'AC_RADAR') cargarRadarAcademia(false);
       if (tabId === 'AC_ROSTER') { cerrarFichaPelotero(); cargarRoster(); }
+      if (tabId === 'AC_CICLOS') cargarPanelCiclosDirectivo(false);
       if (tabId === 'AC_PIZARRA') cargarPizarraAcademia();
       if (tabId === 'AC_ADMIN') switchAcAdminTab(STATE.acAdminTab || 'EQUIPO');
       if (tabId === 'BOX_HOME') cargarDashBox(false);
@@ -2173,6 +2304,7 @@
         actualizarPreviewHombroFicha();
         actualizarPreviewsEliteFicha();
         cargarResumenEliteFicha();
+        cargarTimelineFichaAtleta();
       }
       if (ft === 'NUTRI') cargarNutriFicha();
       if (ft === 'LABS') cargarLabsFicha();
@@ -2996,6 +3128,7 @@
         limpiarCapturaEmsTools_(true);
         showToast('Evaluación Élite Pro guardada.', 'ok');
         cargarResumenEliteFicha();
+        cargarTimelineFichaAtleta();
       } catch (e) {
         showToast(e.error || 'Error guardando evaluación.', 'err');
       } finally {
@@ -3690,10 +3823,221 @@
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
+
+    /* ==================== A3B. PERIODIZACIÓN FLEXIBLE & AUDITORÍA DIRECTIVO (ADR-013 · SPRINT P3) ==================== */
+    function cicToggleNivelForm_() {
+      const niv = (document.getElementById('cicNivel') || {}).value || 'MESOCICLO';
+      const mp = document.getElementById('cicMesoPadre');
+      const gm = document.getElementById('cicGenMicroWrap');
+      if (mp) mp.classList.toggle('hidden', niv !== 'MICROCICLO');
+      if (gm) gm.classList.toggle('hidden', niv !== 'MESOCICLO');
+    }
+
+    function cicParsearMetasRapidas_(txt) {
+      const out = [];
+      String(txt || '').split(',').forEach(function (tok) {
+        const parts = tok.split(':').map(function (s) { return s.trim(); });
+        if (parts.length >= 2 && isFinite(Number(parts[1]))) {
+          const k = parts[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+          const dir = (k === 'grasa_pct' || k === 'pop_time' || k === '60_yard_dash' || k === 'gird_grados') ? 'MENOR_MEJOR' : 'MAYOR_MEJOR';
+          out.push({ clave: k, etiqueta: k.toUpperCase(), valor_meta: Number(parts[1]), unidad: parts[2] || '', direccion: dir, responsable_area: 'PREP_FISICO' });
+        }
+      });
+      return out;
+    }
+
+    async function cargarPanelCiclosDirectivo(forzar) {
+      try {
+        const iniEl = document.getElementById('macIni');
+        const cIni = document.getElementById('cicIni');
+        if (iniEl && !iniEl.value) iniEl.value = hoyISO();
+        if (cIni && !cIni.value) cIni.value = hoyISO();
+
+        const res = await apiCall('periodizacion:listar', {});
+        STATE.periodizacion = res;
+        const selAud = document.getElementById('cicSelCicloAud');
+        const selMac = document.getElementById('cicMacroPadre');
+        const selMes = document.getElementById('cicMesoPadre');
+
+        if (selAud) {
+          const prev = selAud.value;
+          selAud.innerHTML = '<option value="">Últimos 30 días (ventana abierta)</option>' +
+            (res.mesociclos || []).map(function (m) {
+              return '<option value="' + esc(m.ciclo_id) + '">📅 [Meso] ' + esc(m.nombre_ciclo) + ' (' + esc(m.fecha_inicio) + ' → ' + esc(m.fecha_fin) + ')</option>';
+            }).join('') +
+            (res.microciclos || []).map(function (mc) {
+              return '<option value="' + esc(mc.ciclo_id) + '">  ↳ [Micro] ' + esc(mc.nombre_ciclo) + ' (' + esc(mc.fecha_inicio) + ' → ' + esc(mc.fecha_fin) + ')</option>';
+            }).join('');
+          if (prev) selAud.value = prev;
+        }
+        if (selMac) {
+          selMac.innerHTML = '<option value="">Sin Macrociclo (Mesociclo autónomo)</option>' +
+            (res.macrociclos || []).map(function (m) {
+              return '<option value="' + esc(m.macrociclo_id) + '">' + esc(m.nombre_macrociclo) + (m.fecha_objetivo_hito ? (' · ' + esc(m.fecha_objetivo_hito)) : '') + '</option>';
+            }).join('');
+        }
+        if (selMes) {
+          selMes.innerHTML = '<option value="">Selecciona Mesociclo padre</option>' +
+            (res.mesociclos || []).map(function (m) {
+              return '<option value="' + esc(m.ciclo_id) + '">' + esc(m.nombre_ciclo) + '</option>';
+            }).join('');
+        }
+        const gestWrap = document.getElementById('cicGestionWrap');
+        if (gestWrap) gestWrap.classList.toggle('hidden', !hasPerm('periodizacion:gestionar'));
+
+        await cargarAuditoriaRosterCiclo();
+        if (hasPerm('bridge:ver_log')) cargarBridgeSyncLogDirectivo_();
+      } catch (e) {
+        showToast(e.error || 'Error cargando periodización.', 'err');
+      }
+    }
+
+    async function cargarAuditoriaRosterCiclo() {
+      const box = document.getElementById('cicListaRoster');
+      const kpis = document.getElementById('cicKpisGrid');
+      if (!box) return;
+      box.textContent = 'Auditando progresión y regresión del roster...';
+      try {
+        const cicloId = (document.getElementById('cicSelCicloAud') || {}).value || '';
+        const tend = (document.getElementById('cicSelTendencia') || {}).value || '';
+        const res = await apiCall('periodizacion:progresion_roster', { ciclo_id: cicloId, tendencia: tend });
+        const rd = res.resumen_directivo || {};
+        if (kpis) {
+          kpis.innerHTML =
+            '<div class="kpi-box"><div class="kpi-val" style="color:#047857;">' + esc(rd.en_progresion || 0) + '</div><div class="kpi-lbl">↑ Progresión</div></div>' +
+            '<div class="kpi-box"><div class="kpi-val" style="color:#B91C1C;">' + esc(rd.en_regresion || 0) + '</div><div class="kpi-lbl">↓ Regresión</div></div>' +
+            '<div class="kpi-box"><div class="kpi-val">' + esc(rd.cumplimiento_promedio_pct || 0) + '%</div><div class="kpi-lbl">Cumplimiento</div></div>' +
+            '<div class="kpi-box"><div class="kpi-val">' + (rd.avance_metas_promedio_pct !== null && rd.avance_metas_promedio_pct !== undefined ? (esc(rd.avance_metas_promedio_pct) + '%') : '—') + '</div><div class="kpi-lbl">Avance Metas</div></div>';
+        }
+        const lista = res.atletas || [];
+        if (!lista.length) {
+          box.innerHTML = '<div class="small muted">No hay peloteros con ese filtro en la ventana ' + esc(res.ventana.fecha_inicio) + ' → ' + esc(res.ventana.fecha_fin) + '.</div>';
+          return;
+        }
+        box.innerHTML = lista.map(function (a) {
+          const bCls = a.tendencia_ciclo === 'PROGRESION' ? 'b-verde' : (a.tendencia_ciclo === 'REGRESION' ? 'b-rojo' : 'b-muted');
+          const bTxt = a.tendencia_ciclo === 'PROGRESION' ? '↑ Progresión' : (a.tendencia_ciclo === 'REGRESION' ? '↓ Regresión' : (a.tendencia_ciclo === 'ESTABLE' ? '→ Estable' : 'Sin base'));
+          const deltas = (a.comparativas_mdc || []).filter(function (c) { return c.estado !== 'ESTABLE'; }).slice(0, 3)
+            .map(function (c) { return esc(c.label) + ' ' + (c.delta > 0 ? '+' : '') + esc(c.delta) + esc(c.unidad); }).join(' · ') || 'Estable dentro de MDC';
+          return '<div class="list-row" style="cursor:pointer;" onclick="switchTab(\'AC_ROSTER\');abrirFichaPelotero(\'' + esc(a.atleta_id) + '\')">' +
+            '<div style="flex:1;min-width:0;"><strong>' + esc(a.nombre_completo) + '</strong> <span class="small muted">' + esc(a.posicion) + ' · ' + esc(a.estatus_carrera) + '</span>' +
+            '<div class="small muted">' + deltas + ' · Metas: ' + (a.avance_metas_pct !== null ? (esc(a.avance_metas_pct) + '%') : '—') + ' · Clínica:' + esc(a.ejecucion.evals_clinica_bridge) + '/Box:' + esc(a.ejecucion.evals_box_local) + '</div></div>' +
+            '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><span class="badge ' + bCls + '">' + bTxt + '</span>' +
+            (a.alerta_brazo ? '<span class="badge b-rojo">⚠️ Brazo/Codo</span>' : '') + '</div></div>';
+        }).join('');
+      } catch (e) {
+        box.textContent = e.error || 'No se pudo auditar el ciclo.';
+      }
+    }
+
+    async function cargarBridgeSyncLogDirectivo_() {
+      const box = document.getElementById('cicBridgeLogBox');
+      if (!box) return;
+      try {
+        const res = await apiCall('bridge:ver_log', { limite: 15 });
+        const logs = res.logs || [];
+        if (!logs.length) { box.textContent = 'Sin sincronizaciones registradas aún.'; return; }
+        box.innerHTML = logs.map(function (l) {
+          return '<div style="padding:6px 0;border-bottom:1px solid var(--border);">' +
+            '<strong>' + esc(l.direccion) + '</strong> · ' + esc(l.fecha_hora) + ' · ' + esc(l.cedula_norm) +
+            ' <span class="badge ' + (l.estado === 'OK' ? 'b-verde' : 'b-rojo') + '">' + esc(l.estado) + '</span>' +
+            '<div class="small muted">Insertadas: ' + esc(l.evals_insertadas) + ' · Omitidas dup: ' + esc(l.evals_omitidas_dup) + ' · Emisor: ' + esc(l.usuario_emisor) + '</div></div>';
+        }).join('');
+      } catch (e) {
+        box.textContent = 'Sin acceso al registro de puente.';
+      }
+    }
+
+    async function handleCrearMacrocicloUI(ev) {
+      ev.preventDefault();
+      try {
+        await apiCall('periodizacion:macro_guardar', {
+          nombre_macrociclo: document.getElementById('macNombre').value,
+          tipo_hito_objetivo: document.getElementById('macTipoHito').value,
+          alcance: document.getElementById('macAlcance').value,
+          fecha_inicio: document.getElementById('macIni').value,
+          fecha_objetivo_hito: document.getElementById('macFin').value || '',
+          etiqueta_hito: document.getElementById('macEtiqueta').value || '',
+          metas_objetivo: cicParsearMetasRapidas_(document.getElementById('macMetasCsv').value)
+        });
+        showToast('Macrociclo guardado correctamente.', 'ok');
+        ev.target.reset();
+        cargarPanelCiclosDirectivo(true);
+      } catch (e) {
+        showToast(e.error || 'Error guardando macrociclo.', 'err');
+      }
+    }
+
+    async function handleCrearCicloUI(ev) {
+      ev.preventDefault();
+      try {
+        await apiCall('periodizacion:ciclo_guardar', {
+          nivel_ciclo: document.getElementById('cicNivel').value,
+          fase_orientacion: document.getElementById('cicFase').value,
+          nombre_ciclo: document.getElementById('cicNombre').value,
+          macrociclo_id: document.getElementById('cicMacroPadre').value || '',
+          mesociclo_padre_id: document.getElementById('cicMesoPadre').value || '',
+          fecha_inicio: document.getElementById('cicIni').value,
+          fecha_fin: document.getElementById('cicFin').value,
+          objetivo_principal: document.getElementById('cicObjTxt').value || '',
+          generar_microciclos_semanales: Boolean((document.getElementById('cicGenMicros') || {}).checked)
+        });
+        showToast('Ciclo creado y evaluaciones vinculadas.', 'ok');
+        ev.target.reset();
+        cargarPanelCiclosDirectivo(true);
+      } catch (e) {
+        showToast(e.error || 'Error creando ciclo.', 'err');
+      }
+    }
+
+    async function abrirBoletinDirectivoCicloUI() {
+      try {
+        const cicloId = (document.getElementById('cicSelCicloAud') || {}).value || '';
+        const res = await apiCall('periodizacion:boletin_directivo', { ciclo_id: cicloId });
+        STATE.ultimoBoletin = res;
+        document.getElementById('mbTitulo').textContent = 'Boletín Ejecutivo de Ciclo (Directivo)';
+        document.getElementById('mbSub').textContent = res.nombre_archivo || 'Formato «Cero Ruido»';
+        const frame = document.getElementById('boletinPreviewFrame');
+        if (frame) frame.srcdoc = res.html || '';
+        const drvBox = document.getElementById('mbDriveLinkWrap');
+        if (drvBox) { drvBox.className = 'hidden'; drvBox.innerHTML = ''; }
+        document.getElementById('modalBoletin').classList.remove('hidden');
+      } catch (e) {
+        showToast(e.error || 'Error generando boletín directivo.', 'err');
+      }
+    }
+
+    async function cargarTimelineFichaAtleta() {
+      const card = document.getElementById('fiTimelineCiclosCard');
+      const body = document.getElementById('fiTimelineBody');
+      if (!card || !body || !STATE.fichaAtletaId) return;
+      try {
+        const res = await apiCall('periodizacion:timeline_atleta', { atleta_id: STATE.fichaAtletaId });
+        const list = res.evaluaciones_timeline || [];
+        if (!list.length) { card.classList.add('hidden'); return; }
+        card.classList.remove('hidden');
+        body.innerHTML = list.slice().reverse().map(function (t) {
+          const origBadge = t.origen_sistema === 'CLINICA_BRIDGE'
+            ? '<span class="badge b-info">🩺 Clínica EuSynergy</span>'
+            : '<span class="badge b-muted">⚾ Academia Box</span>';
+          const met = [
+            t.peso_kg ? ('Peso ' + t.peso_kg + 'kg') : '',
+            t.ratio_re_ri_pct ? ('RE:RI ' + t.ratio_re_ri_pct + '%') : '',
+            t.cmj_cm ? ('CMJ ' + t.cmj_cm + 'cm') : '',
+            t.mound_velo ? ('Velo ' + t.mound_velo + 'mph') : ''
+          ].filter(Boolean).join(' · ');
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);">' +
+            '<div><strong>' + esc(t.fecha) + '</strong> ' + origBadge + '<div class="small muted">' + esc(met || 'Evaluación registrada') + '</div></div>' +
+            '<span class="badge ' + (t.estado_funcional_salida === 'VERDE_APTO' ? 'b-verde' : (t.estado_funcional_salida === 'ROJO_DERIVAR' ? 'b-rojo' : 'b-amarillo')) + '">' + esc(etiquetaEstado(t.estado_funcional_salida)) + '</span></div>';
+        }).join('');
+      } catch (e) {
+        card.classList.add('hidden');
+      }
+    }
   </script>
 
 <script>
-/* EUSYNERGY BOX PWA · Service Worker, botón Instalar App y navegación local TV/Tools (2026.12.26-box-pwa1) */
+/* EUSYNERGY BOX PWA · Service Worker, botón Instalar App y navegación local TV/Tools (2026.12.30-box-pwa2) */
 (function () {
   // En modo PWA desacoplada, TV y Tools abren las vistas estáticas locales sin banner de Apps Script
   window.abrirVistaExterna = function (view) {

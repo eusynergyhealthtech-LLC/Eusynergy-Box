@@ -1,10 +1,10 @@
-/* EuSynergy Box · Service Worker (2026.12.26-box-pwa1)
+/* EuSynergy Box · Service Worker (2026.12.30-box-pwa2)
  * Privacidad estricta:
  *   - NUNCA intercepta ni cachea solicitudes POST ni tráfico RPC a Google Apps Script.
  *   - Solo cachea el cascarón estático (index, tv, tools, manifest, íconos, offline).
  */
 const CACHE_PREFIX = 'eusynergy-box-pwa-';
-const CACHE_NAME = CACHE_PREFIX + '2026.12.26-box-pwa1';
+const CACHE_NAME = CACHE_PREFIX + '2026.12.30-box-pwa2';
 const PRECACHE = [
   './',
   './index.html',
